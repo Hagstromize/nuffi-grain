@@ -1,4 +1,4 @@
-# Grain Swarm Manual
+# Nuffi Grain Manual
 
 ## Overview
 
