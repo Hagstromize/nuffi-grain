@@ -1,0 +1,169 @@
+diff --git a/gateware/src/rs/lib/src/ui.rs b/gateware/src/rs/lib/src/ui.rs
+index 95aceb5..637cd29 100644
+--- a/gateware/src/rs/lib/src/ui.rs
++++ b/gateware/src/rs/lib/src/ui.rs
+@@ -29,6 +29,10 @@ where
+     encoder_fade_ms: u32,
+     touch_led_mask: u8,
+     draw: bool,
++    /// when set, encoder input is not applied to `opts` but collected below (custom UI)
++    pub intercept: bool,
++    pub pend_ticks: i32,
++    pub pend_btn: bool,
+ }
+ 
+ impl<EncoderT: Encoder,
+@@ -51,6 +55,9 @@ impl<EncoderT: Encoder,
+             encoder_fade_ms: 1000u32,
+             touch_led_mask: 0u8,
+             draw: true,
++            intercept: false,
++            pend_ticks: 0,
++            pend_btn: false,
+         }
+     }
+ 
+@@ -87,13 +94,20 @@ impl<EncoderT: Encoder,
+         self.uptime_ms += self.period_ms;
+ 
+         let ticks = self.encoder.poke_ticks();
+-        if ticks != 0 {
+-            self.opts.consume_ticks(ticks);
+-            self.time_since_encoder_touched = 0;
+-        }
+-        if self.encoder.poke_btn() {
+-            self.opts.toggle_modify();
+-            self.time_since_encoder_touched = 0;
++        if self.intercept {
++            self.pend_ticks += ticks as i32;
++            if self.encoder.poke_btn() {
++                self.pend_btn = true;
++            }
++        } else {
++            if ticks != 0 {
++                self.opts.consume_ticks(ticks);
++                self.time_since_encoder_touched = 0;
++            }
++            if self.encoder.poke_btn() {
++                self.opts.toggle_modify();
++                self.time_since_encoder_touched = 0;
++            }
+         }
+ 
+         //
+diff --git a/gateware/src/rs/opts/src/persistence.rs b/gateware/src/rs/opts/src/persistence.rs
+index 5c340dc..f5ef4bf 100644
+--- a/gateware/src/rs/opts/src/persistence.rs
++++ b/gateware/src/rs/opts/src/persistence.rs
+@@ -35,6 +35,14 @@ pub trait OptionsPersistence {
+     fn erase_all(&mut self) -> Result<(), Self::Error>;
+     fn load_options<O: Options>(&mut self, opts: &mut O) -> Result<(), Self::Error>;
+     fn save_options<O: Options>(&mut self, opts: &O) -> Result<(), Self::Error>;
++
++    /// Save the complete current state. Erases first: [`save_options`](Self::save_options)
++    /// does not write values that are at their default, so an older saved value would
++    /// otherwise come back at the next load.
++    fn save_all<O: Options>(&mut self, opts: &O) -> Result<(), Self::Error> {
++        self.erase_all()?;
++        self.save_options(opts)
++    }
+ }
+ 
+ pub struct FlashOptionsPersistence<F: NorFlash + MultiwriteNorFlash> {
+diff --git a/gateware/src/rs/opts/tests/test_persist.rs b/gateware/src/rs/opts/tests/test_persist.rs
+new file mode 100644
+index 0000000..4be0810
+--- /dev/null
++++ b/gateware/src/rs/opts/tests/test_persist.rs
+@@ -0,0 +1,79 @@
++//! Saving options to flash and loading them back, on a flash held in RAM.
++
++use embedded_storage::nor_flash::{ErrorType, MultiwriteNorFlash, NorFlash, ReadNorFlash};
++use opts::persistence::*;
++use opts::*;
++use serde_derive::{Deserialize, Serialize};
++use strum::{EnumIter, IntoStaticStr};
++
++const PAGE: usize = 4096;
++struct RamFlash(Vec<u8>);
++
++impl ErrorType for RamFlash {
++    type Error = core::convert::Infallible;
++}
++impl ReadNorFlash for RamFlash {
++    const READ_SIZE: usize = 1;
++    fn read(&mut self, offset: u32, bytes: &mut [u8]) -> Result<(), Self::Error> {
++        let o = offset as usize;
++        bytes.copy_from_slice(&self.0[o..o + bytes.len()]);
++        Ok(())
++    }
++    fn capacity(&self) -> usize { self.0.len() }
++}
++impl NorFlash for RamFlash {
++    const WRITE_SIZE: usize = 1;
++    const ERASE_SIZE: usize = PAGE;
++    fn erase(&mut self, from: u32, to: u32) -> Result<(), Self::Error> {
++        self.0[from as usize..to as usize].fill(0xFF);
++        Ok(())
++    }
++    fn write(&mut self, offset: u32, bytes: &[u8]) -> Result<(), Self::Error> {
++        for (d, s) in self.0[offset as usize..].iter_mut().zip(bytes) { *d &= *s; }
++        Ok(())
++    }
++}
++impl MultiwriteNorFlash for RamFlash {}
++
++#[derive(Clone, Copy, PartialEq, Eq, EnumIter, IntoStaticStr, Default, Serialize, Deserialize)]
++pub enum Page { #[default] Main }
++
++int_params!(LevelParams<u8> { step: 1, min: 0, max: 100 });
++button_params!(ToggleParams { mode: ButtonMode::Toggle });
++
++#[derive(OptionPage, Clone)]
++pub struct MainOpts {
++    #[option(50)]
++    pub level: IntOption<LevelParams>,
++    #[option(false)]
++    pub freeze: ButtonOption<ToggleParams>,
++}
++
++#[derive(Options, Clone)]
++pub struct Opts {
++    pub tracker: ScreenTracker<Page>,
++    #[page(Page::Main)]
++    pub main: MainOpts,
++}
++
++/// Set values, save, set them back to their defaults, save again, "reboot".
++#[test]
++fn value_set_back_to_default_stays_default() {
++    let mut p = FlashOptionsPersistence::new(RamFlash(vec![0xFF; 2 * PAGE]), 0..(2 * PAGE) as u32).unwrap();
++    let mut o = Opts::default();
++    o.main.level.value = 80;
++    o.main.freeze.value = true;
++    p.save_all(&o).unwrap();
++
++    let mut loaded = Opts::default();
++    p.load_options(&mut loaded).unwrap();
++    assert_eq!((loaded.main.level.value, loaded.main.freeze.value), (80, true));
++
++    o.main.level.value = 50;
++    o.main.freeze.value = false;
++    p.save_all(&o).unwrap();
++
++    let mut loaded = Opts::default();
++    p.load_options(&mut loaded).unwrap();
++    assert_eq!((loaded.main.level.value, loaded.main.freeze.value), (50, false));
++}
+diff --git a/gateware/pyproject.toml b/gateware/pyproject.toml
+index a8ffd7b..fa96c55 100644
+--- a/gateware/pyproject.toml
++++ b/gateware/pyproject.toml
+@@ -55,6 +55,7 @@ xbeam              = "src/top/xbeam/top.py"
+ macro_osc          = "src/top/macro_osc/top.py"
+ sid                = "src/top/sid/top.py"
+ sampler            = "src/top/sampler/top.py"
++grainswarm         = "src/top/grainswarm/top.py"
+ # (Non-SoC bitstreams)
+ dsp                = "src/top/dsp/top.py"
+ beamrace           = "src/top/beamrace/top.py"
