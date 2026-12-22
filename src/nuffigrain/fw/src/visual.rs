@@ -388,7 +388,7 @@ pub fn draw_swarm<D: DrawTarget<Color = HI8>>(
     d: &mut D, voices: &[VoiceView], p: &Params, opts: &Opts,
     wave: Option<&[f32; WAVE_BUCKETS]>, w: u32, h: u32,
 ) {
-    let g = Geo::new(opts.view.style.value, w, h, p.win_s);
+    let g = Geo::new(ViewStyle::Orbit, w, h, p.win_s);
     let centre = Point::new(g.cx as i32, g.cy as i32);
     let r0 = g.r0 as i32;
     // angle index of a delay (in samples): 12 o'clock = now, counter-clockwise into the past
@@ -465,14 +465,14 @@ pub fn draw_swarm<D: DrawTarget<Color = HI8>>(
     }
 
 
-    let glow = opts.view.glow.value as f32;
-    let rings = opts.view.rings.value == OnOff::On;
+    let glow = 4.0f32;
+    let rings = true;
     for (v, view) in voices.iter().enumerate() {
         if !view.active {
             continue;
         }
         let pt = g.pos(view.delay, view.meta.semis);
-        let hue = hue_for(opts.view.color.value, v, view);
+        let hue = hue_for(ColorMode::Pitch, v, view);
 
         // Birth ring: expands and fades over 350 ms
         if rings && view.age_ms < 350 {

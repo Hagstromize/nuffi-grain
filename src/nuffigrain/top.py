@@ -4,15 +4,15 @@
 # by Seb Holzapfel (apfaudio).
 
 """
-Nuffi Grain (v0.13.1, in development): live granular cloud with
+Nuffi Grain (v1.0.0): live granular cloud with
 particle visualization.
 
 Audio on in0 is continuously recorded into a ~5 sec buffer.
 The CPU spawns short windowed grains from random places in
 the recent past, each with its own pitch and direction.
-Every grain is drawn as a glowing particle (orbit view:
+Every grain is drawn as a particle in an orbit view:
 angle = time back, 12 o'clock = now, distance from the
-centre = pitch; field view: x = time, y = pitch).
+centre = pitch.
 
     .. code-block:: text
 
@@ -630,12 +630,12 @@ class LogoPeripheral(wiring.Component):
         return m
 
 
-class GrainSwarmSoc(TiliquaSoc):
+class NuffiGrainSoc(TiliquaSoc):
 
     module_docstring = sys.modules[__name__].__doc__
 
     bitstream_help = BitstreamHelp(
-        brief="v0.13.1 granular cloud + particle visuals",
+        brief="v1.0.0 granular cloud + particle visuals",
         io_left=['audio in', 'cv1 (default dens)', 'cv2 (default sprd)', 'cv3 (default spry)',
                  'mix out', 'mix out', 'wet out', 'grain trig'],
         io_right=['navigate menu', '', 'video out', '', '', '']
@@ -697,5 +697,5 @@ class GrainSwarmSoc(TiliquaSoc):
 
 if __name__ == "__main__":
     this_path = os.path.dirname(os.path.realpath(__file__))
-    top_level_cli(GrainSwarmSoc, path=this_path,
+    top_level_cli(NuffiGrainSoc, path=this_path,
                   archiver_callback=lambda archiver: archiver.with_option_storage())
