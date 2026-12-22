@@ -37,7 +37,7 @@ upstream commit `c9efdf7`.
 - `src/nuffigrain/`: gateware (`top.py`), Rust firmware (`fw/`), tests and assets.
 - `src/tiliqua.patch`: the changes to upstream files (menu UI, option
   persistence, build alias).
-- `src/LICENSE`: the upstream licence (CERN-OHL-S-2.0).
+- `LICENSE` (and `src/LICENSE`): CERN-OHL-S-2.0, the same licence as upstream.
 
 ### Build
 
@@ -68,3 +68,14 @@ pdm run python src/top/nuffigrain/test/test_logo.py
 
 The Rust grain scheduler has host tests: `rustc --test --edition 2021
 src/top/nuffigrain/fw/src/grain.rs -o /tmp/grain_test && /tmp/grain_test`.
+
+## Licence
+
+CERN-OHL-S-2.0, see [LICENSE](LICENSE). Nuffi Grain builds on the Tiliqua SoC
+and DSP library by Seb Holzapfel (apf.audio).
+
+## How it was made
+
+Nuffi Grain was developed with the help of Claude (Anthropic), an AI assistant.
+It lives outside the upstream Tiliqua repository, which asks that AI-written
+code stays out of its shared libraries and documentation.
