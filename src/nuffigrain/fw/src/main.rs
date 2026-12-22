@@ -255,7 +255,7 @@ fn main() -> ! {
     let spiflash = SPIFlash0::new(peripherals.SPIFLASH_CTRL, SPIFLASH_BASE, SPIFLASH_SZ_BYTES);
 
     tiliqua_fw::handlers::logger_init(serial);
-    info!("Hello from Tiliqua NUFFI GRAIN v0.13.1!");
+    info!("Hello from Tiliqua NUFFI GRAIN v1.0.0!");
 
     let bootinfo = unsafe { bootinfo::BootInfo::from_addr(BOOTINFO_BASE) }.expect("invalid bootinfo");
     let modeline = bootinfo.modeline.maybe_override_fixed(FIXED_MODELINE, CLOCK_DVI_HZ);
@@ -271,6 +271,7 @@ fn main() -> ! {
         &flash, bootinfo.manifest.get_option_storage_window(), &mut opts);
     opts.tracker.page.value = Page::Swarm; // the radial selector replaces the page menu
     opts.mix.mix.value = 50; // always start at the default, whatever was saved
+    opts.view.palette.value = Palette::Coral; // always start in Coral (only RAND changes it, not saved)
     opts.swarm.freeze.value = false; // never start frozen (on an empty buffer)
     visual::write_palette(&mut display, opts.view.palette.value);
 
@@ -302,7 +303,6 @@ fn main() -> ! {
 
         let hue = visual::UI;
         let mut wave = [0f32; WAVE_BUCKETS];
-        let mut last_style = ViewStyle::default();
         let mut last_palette = Palette::default();
         // menu overlay state
         let mut rm = Radial::new();
@@ -410,23 +410,9 @@ fn main() -> ! {
                 last_palette = opts.view.palette.value;
             }
 
-            if opts.view.style.value != last_style {
-                // wipe trails of the previous view
-                visual::plate(&mut display, 0, 0, w as i32, h as i32, HI8::new(0, 0));
-                last_style = opts.view.style.value;
-            }
-
-            if opts.tracker.page.value == Page::Help {
-                draw::draw_options(&mut display, &opts, w/2-30, h-100, hue).ok();
-                draw::draw_help_page(&mut display, MODULE_DOCSTRING,
-                    bootinfo.manifest.help.as_ref(), w, h, opts.help.scroll.value, hue).ok();
-                persist.set_persistence(64);
-                continue;
-            }
-
             // centre: logo on (video overlay) or off
             let rm_active = rm.active(NOW_MS.load(Ordering::Relaxed));
-            let want_logo = logo_ok && opts.view.centre.value == Centre::Logo && !rm_active;
+            let want_logo = logo_ok && !rm_active;
             let env_now = opts.swarm.envelope.value as usize;
             // the centre shows the scene's Greek letter: Phi for scene A, Psi for scene B
             if !logo_set || want_logo != logo_on || env_now != logo_scene {
@@ -441,7 +427,7 @@ fn main() -> ! {
 
             persist.set_persistence(opts.view.trail.value);
             frame_no = frame_no.wrapping_add(1);
-            let wave_ref = if opts.view.wave.value == OnOff::On {
+            let wave_ref = if true {
                 // Reading the buffer from PSRAM is slow: measure every 3rd frame, normalise with a
                 // slowly falling peak so the ring uses its full range even for quiet input, then
                 // ease the displayed needles towards the target every frame (fast rise, slower
@@ -507,7 +493,7 @@ fn main() -> ! {
                             write!(set, "set {}", setv).ok();
                         }
                     }
-                    Entry::More | Entry::Back | Entry::Help => { val.push_str("press").ok(); }
+                    Entry::More | Entry::Back => { val.push_str("press").ok(); }
                     _ => { write!(val, "{}", setv).ok(); }
                 }
                 let mut key = heapless::String::<40>::new();
@@ -580,9 +566,6 @@ fn main() -> ! {
                     rows[n].volts = cv_shown[n].0.clone();
                     rows[n].value = cv_shown[n].1.clone();
                 }
-                if opts.view.centre.value == Centre::Cv && !rm_active {
-                    visual::draw_cv_table(&mut display, &rows, &fresh, w, h);
-                }
                 // CV-driven changes: a patched CV slot whose target moved by more than its threshold
                 // since it was last shown becomes the 'last changed' value (hysteresis: the base only
                 // moves when the row is taken over, so noise below the threshold never flickers)
@@ -651,8 +634,8 @@ fn main() -> ! {
                     row_shown_t = now;
                     row_fresh = true;
                 }
-                if opts.view.centre.value == Centre::Logo || !rm_active {
-                    let y = if opts.view.centre.value == Centre::Logo { h as i32 / 2 + 54 } else { h as i32 / 2 - 16 + 16 * 3 };
+                {
+                    let y = h as i32 / 2 + 54;
                     visual::draw_last_row(&mut display, &row_shown.0, &row_shown.1, sw.0, row_fresh, y, w);
                 }
             }

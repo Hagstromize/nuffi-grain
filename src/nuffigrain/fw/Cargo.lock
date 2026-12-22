@@ -265,37 +265,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
 
 [[package]]
-name = "grainswarm-fw"
-version = "0.1.0"
-dependencies = [
- "amaranth-soc-isr",
- "colorsys",
- "critical-section",
- "embassy-embedded-hal",
- "embassy-sync",
- "embedded-hal 1.0.0",
- "fastrand",
- "heapless",
- "irq",
- "log",
- "micromath",
- "midi-convert",
- "midi-types",
- "opts",
- "portable-atomic",
- "riscv",
- "riscv-rt",
- "serde",
- "serde_derive",
- "static_cell",
- "strum",
- "strum_macros",
- "tiliqua-hal",
- "tiliqua-lib",
- "tiliqua-pac",
-]
-
-[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -394,6 +363,37 @@ name = "nb"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d"
+
+[[package]]
+name = "nuffigrain-fw"
+version = "1.0.0"
+dependencies = [
+ "amaranth-soc-isr",
+ "colorsys",
+ "critical-section",
+ "embassy-embedded-hal",
+ "embassy-sync",
+ "embedded-hal 1.0.0",
+ "fastrand",
+ "heapless",
+ "irq",
+ "log",
+ "micromath",
+ "midi-convert",
+ "midi-types",
+ "opts",
+ "portable-atomic",
+ "riscv",
+ "riscv-rt",
+ "serde",
+ "serde_derive",
+ "static_cell",
+ "strum",
+ "strum_macros",
+ "tiliqua-hal",
+ "tiliqua-lib",
+ "tiliqua-pac",
+]
 
 [[package]]
 name = "num-traits"

@@ -163,7 +163,7 @@ index a8ffd7b..fa96c55 100644
  macro_osc          = "src/top/macro_osc/top.py"
  sid                = "src/top/sid/top.py"
  sampler            = "src/top/sampler/top.py"
-+grainswarm         = "src/top/grainswarm/top.py"
++nuffigrain         = "src/top/nuffigrain/top.py"
  # (Non-SoC bitstreams)
  dsp                = "src/top/dsp/top.py"
  beamrace           = "src/top/beamrace/top.py"

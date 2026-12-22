@@ -8,7 +8,7 @@ use crate::options::*;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Entry {
     Dens, Size, Pos, Spry, Loop, Ptch, Sprd, Quan, Rev, Mix, Fdbk, Blur, More,
-    Env, Frz, Rand, Rset, Styl, Palt, Ring, Wave, Colr, Cntr, Tral, Glow, Cv1, Cv2, Cv3, Save, Wipe, Help, Back,
+    Env, Frz, Rand, Rset, Tral, Cv1, Cv2, Cv3, Save, Back,
 }
 
 // v0.12.8: SIZE and BLUR right after ENV; the rest keeps its order, MORE stays last (BACK in
@@ -17,10 +17,10 @@ pub const RING1: [Entry; 12] = [
     Entry::Env, Entry::Size, Entry::Blur, Entry::Dens, Entry::Pos, Entry::Spry,
     Entry::Sprd, Entry::Quan, Entry::Rev, Entry::Mix, Entry::Fdbk, Entry::More,
 ];
-pub const RING2: [Entry; 20] = [
-    Entry::Ptch, Entry::Loop, Entry::Frz, Entry::Rand, Entry::Rset, Entry::Styl, Entry::Palt,
-    Entry::Ring, Entry::Wave, Entry::Colr, Entry::Cntr, Entry::Tral, Entry::Glow, Entry::Cv1, Entry::Cv2, Entry::Cv3,
-    Entry::Save, Entry::Wipe, Entry::Help, Entry::Back,
+pub const RING2: [Entry; 11] = [
+    Entry::Ptch, Entry::Loop, Entry::Frz, Entry::Rand, Entry::Rset,
+    Entry::Tral, Entry::Cv1, Entry::Cv2, Entry::Cv3,
+    Entry::Save, Entry::Back,
 ];
 
 impl Entry {
@@ -30,10 +30,9 @@ impl Entry {
             Entry::Loop => "LOOP", Entry::Ptch => "PTCH", Entry::Sprd => "SPRD", Entry::Quan => "QUAN",
             Entry::Rev => "REV", Entry::Mix => "MIX", Entry::Fdbk => "FDBK", Entry::Blur => "BLUR", Entry::More => "MORE",
             Entry::Env => "ENV", Entry::Frz => "FRZ", Entry::Rand => "RAND", Entry::Rset => "RSET",
-            Entry::Styl => "STYL", Entry::Palt => "PALT", Entry::Ring => "RING",
-            Entry::Wave => "WAVE", Entry::Colr => "COLR", Entry::Cntr => "CNTR", Entry::Tral => "TRAL",
-            Entry::Glow => "GLOW", Entry::Cv1 => "CV1", Entry::Cv2 => "CV2", Entry::Cv3 => "CV3", Entry::Save => "SAVE",
-            Entry::Wipe => "WIPE", Entry::Help => "HELP", Entry::Back => "BACK",
+            Entry::Tral => "TRAL",
+            Entry::Cv1 => "CV1", Entry::Cv2 => "CV2", Entry::Cv3 => "CV3", Entry::Save => "SAVE",
+            Entry::Back => "BACK",
         }
     }
 
@@ -44,10 +43,9 @@ impl Entry {
             Entry::Loop => "loop length", Entry::Ptch => "pitch", Entry::Sprd => "spread", Entry::Quan => "quantize",
             Entry::Rev => "reverse", Entry::Mix => "mix", Entry::Fdbk => "feedback", Entry::Blur => "blur", Entry::More => "more...",
             Entry::Env => "envelope", Entry::Frz => "freeze", Entry::Rand => "randomise", Entry::Rset => "reset all",
-            Entry::Styl => "style", Entry::Palt => "palette", Entry::Ring => "rings",
-            Entry::Wave => "needles", Entry::Colr => "colour", Entry::Cntr => "centre", Entry::Tral => "trail",
-            Entry::Glow => "glow", Entry::Cv1 => "in1 controls", Entry::Cv2 => "in2 controls", Entry::Cv3 => "in3 controls", Entry::Save => "save",
-            Entry::Wipe => "wipe", Entry::Help => "help", Entry::Back => "back",
+            Entry::Tral => "trail",
+            Entry::Cv1 => "in1 controls", Entry::Cv2 => "in2 controls", Entry::Cv3 => "in3 controls", Entry::Save => "save",
+            Entry::Back => "back",
         }
     }
 
@@ -65,7 +63,7 @@ impl Entry {
 
     pub fn is_numeric(self) -> bool {
         matches!(self, Entry::Dens | Entry::Size | Entry::Pos | Entry::Spry | Entry::Loop | Entry::Ptch | Entry::Sprd
-            | Entry::Rev | Entry::Mix | Entry::Fdbk | Entry::Blur | Entry::Tral | Entry::Glow)
+            | Entry::Rev | Entry::Mix | Entry::Fdbk | Entry::Blur | Entry::Tral)
     }
 
     pub fn opt_ref<'a>(self, o: &'a Opts) -> Option<&'a dyn OptionTrait> {
@@ -76,12 +74,10 @@ impl Entry {
             Entry::Quan => &o.pitch.quantize, Entry::Rev => &o.pitch.reverse, Entry::Mix => &o.mix.mix,
             Entry::Fdbk => &o.mix.feedback, Entry::Blur => &o.mix.blur, Entry::Env => &o.swarm.envelope,
             Entry::Frz => &o.swarm.freeze,
-            Entry::Styl => &o.view.style, Entry::Palt => &o.view.palette, Entry::Ring => &o.view.rings,
-            Entry::Wave => &o.view.wave, Entry::Colr => &o.view.color, Entry::Cntr => &o.view.centre,
-            Entry::Tral => &o.view.trail, Entry::Glow => &o.view.glow,
+            Entry::Tral => &o.view.trail,
             Entry::Cv1 => &o.midi.cv1, Entry::Cv2 => &o.midi.cv2, Entry::Cv3 => &o.midi.cv3,
-            Entry::Save => &o.midi.save, Entry::Wipe => &o.midi.wipe,
-            Entry::More | Entry::Help | Entry::Back | Entry::Rand | Entry::Rset => return None,
+            Entry::Save => &o.midi.save,
+            Entry::More | Entry::Back | Entry::Rand | Entry::Rset => return None,
         })
     }
 
@@ -93,12 +89,10 @@ impl Entry {
             Entry::Quan => &mut o.pitch.quantize, Entry::Rev => &mut o.pitch.reverse, Entry::Mix => &mut o.mix.mix,
             Entry::Fdbk => &mut o.mix.feedback, Entry::Blur => &mut o.mix.blur, Entry::Env => &mut o.swarm.envelope,
             Entry::Frz => &mut o.swarm.freeze,
-            Entry::Styl => &mut o.view.style, Entry::Palt => &mut o.view.palette, Entry::Ring => &mut o.view.rings,
-            Entry::Wave => &mut o.view.wave, Entry::Colr => &mut o.view.color, Entry::Cntr => &mut o.view.centre,
-            Entry::Tral => &mut o.view.trail, Entry::Glow => &mut o.view.glow,
+            Entry::Tral => &mut o.view.trail,
             Entry::Cv1 => &mut o.midi.cv1, Entry::Cv2 => &mut o.midi.cv2, Entry::Cv3 => &mut o.midi.cv3,
-            Entry::Save => &mut o.midi.save, Entry::Wipe => &mut o.midi.wipe,
-            Entry::More | Entry::Help | Entry::Back | Entry::Rand | Entry::Rset => return None,
+            Entry::Save => &mut o.midi.save,
+            Entry::More | Entry::Back | Entry::Rand | Entry::Rset => return None,
         })
     }
 }
@@ -139,12 +133,6 @@ impl Radial {
             return;
         }
         self.last = now;
-        if opts.tracker.page.value == Page::Help {
-            if btn {
-                opts.tracker.page.value = Page::Swarm;
-            }
-            return;
-        }
         if self.edit {
             let mul = self.current().tick_mul();
             if let Some(o) = self.current().opt_mut(opts) {
@@ -157,12 +145,13 @@ impl Radial {
             return;
         }
         let n = self.entries().len() as i32;
-        self.sel = (self.sel as i32 + ticks).rem_euclid(n) as usize;
+        // clockwise turn = the entry to the right of the selected one comes next (the ring draws
+        // entry i+1 on the left of entry i)
+        self.sel = (self.sel as i32 - ticks).rem_euclid(n) as usize;
         if btn {
             match self.current() {
                 Entry::More => { self.more = true; self.sel = 0; }
                 Entry::Back => { self.more = false; self.sel = RING1.len() - 1; }
-                Entry::Help => { opts.tracker.page.value = Page::Help; }
                 e @ (Entry::Rand | Entry::Rset) => { self.action = Some(e); }
                 e => {
                     if let Some(o) = e.opt_mut(opts) {

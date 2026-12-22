@@ -14,7 +14,6 @@ const N_VOICES: u32 = crate::pac::constants::N_VOICES as u32;
 #[strum(serialize_all = "SCREAMING-KEBAB-CASE")]
 pub enum Page {
     #[default]
-    Help,
     Swarm,
     Pitch,
     Mix,
@@ -181,16 +180,9 @@ int_params!(FeedbackParams<u8>  { step: 5,  min: 0,   max: 95, format: IntFormat
 int_params!(SemiParams<i8>      { step: 1,  min: -24, max: 24 });
 int_params!(SpreadParams<u8>    { step: 1,  min: 0,   max: 24 });
 int_params!(TrailParams<u8>     { step: 1,  min: 1,   max: 80 });
-int_params!(GlowParams<u8>      { step: 1,  min: 1,   max: 8 });
 
 button_params!(ToggleButtonParams { mode: ButtonMode::Toggle });
 button_params!(OneShotButtonParams { mode: ButtonMode::OneShot });
-
-#[derive(OptionPage, Clone)]
-pub struct HelpOpts {
-    #[option(0)]
-    pub scroll: IntOption<ScrollParams>,
-}
 
 #[derive(OptionPage, Clone)]
 pub struct SwarmOpts {
@@ -238,21 +230,9 @@ pub struct MixOpts {
 #[derive(OptionPage, Clone)]
 pub struct ViewOpts {
     #[option]
-    pub style: EnumOption<ViewStyle>,
-    #[option]
     pub palette: EnumOption<Palette>,
-    #[option]
-    pub rings: EnumOption<OnOff>,
-    #[option]
-    pub wave: EnumOption<OnOff>,
-    #[option]
-    pub color: EnumOption<ColorModeMono>,
-    #[option]
-    pub centre: EnumOption<Centre>,
     #[option(64)]
     pub trail: IntOption<TrailParams>,
-    #[option(4)]
-    pub glow: IntOption<GlowParams>,
 }
 
 #[derive(OptionPage, Clone)]
@@ -272,8 +252,6 @@ pub struct MidiOpts {
 #[derive(Options, Clone)]
 pub struct Opts {
     pub tracker: ScreenTracker<Page>,
-    #[page(Page::Help)]
-    pub help: HelpOpts,
     #[page(Page::Swarm)]
     pub swarm: SwarmOpts,
     #[page(Page::Pitch)]
